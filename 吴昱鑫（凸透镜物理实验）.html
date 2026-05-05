@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>初中物理·凸透镜成像规律互动实验</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动滑块时误选文字，不影响输入 */
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Roboto', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif;
+            background: #f0f4fa;
+        }
+
+        /* 全屏flex布局 */
+        .experiment-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* 左侧控制面板 + 实验讲解 */
+        .control-panel {
+            width: 320px;
+            background: #ffffffec;
+            backdrop-filter: blur(2px);
+            border-right: 1px solid #cddfe7;
+            padding: 20px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow-y: auto;
+            box-shadow: 4px 0 12px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        /* 右侧实验画布区 */
+        .experiment-area {
+            flex: 1;
+            background: #fefef7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background-image: radial-gradient(#e0e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        canvas {
+            display: block;
+            background: #fffffff2;
+            border-radius: 24px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.15);
+            width: auto;
+            height: auto;
+            max-width: 98%;
+            max-height: 96%;
+            border: 2px solid #cfdfed;
+            cursor: pointer;
+        }
+
+        /* 面板样式 */
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1e466e;
+            border-left: 5px solid #ff8c42;
+            padding-left: 12px;
+            margin-bottom: 12px;
+        }
+
+        .param-card {
+            background: #f8fafd;
+            border-radius: 28px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+            border: 1px solid #e2edf2;
+        }
+
+        .slider-group {
+            margin-bottom: 22px;
+        }
+
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+            color: #2c3e66;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #cbdde9;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #ff8c42;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+            border: none;
+        }
+
+        .param-value {
+            display: inline-block;
+            background: #e9eff5;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #1f6392;
+        }
+
+        .exp-info {
+            background: #eef3fc;
+            border-radius: 24px;
+            padding: 18px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            color: #144d6b;
+            border-left: 4px solid #ff8c42;
+        }
+
+        .rule-text {
+            background: #ffffffc9;
+            border-radius: 20px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .live-data {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 0.9rem;
+            background: #ffffffd9;
+            border-radius: 40px;
+            padding: 12px 15px;
+        }
+
+        .badge {
+            background: #ffedd5;
+            padding: 4px 10px;
+            border-radius: 40px;
+            font-weight: 600;
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+
+        hr {
+            margin: 10px 0;
+            border-color: #d4e2f0;
+        }
+
+        .teacher-talk {
+            font-style: italic;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #2a5f8a;
+        }
+        .footnote {
+            font-size:0.7rem;
+            text-align:center;
+            margin-top:15px;
+            color:#7f9cbb;
+        }
+        @media (max-width: 700px) {
+            .control-panel { width: 280px; padding: 12px; }
+            .param-card { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="experiment-container">
+    <!-- 左侧：参数控制 + 实验讲解 -->
+    <div class="control-panel">
+        <div>
+            <div class="section-title">🔬 凸透镜成像规律</div>
+            <div class="param-card">
+                <div class="slider-group">
+                    <label>📏 焦距 <em>f</em> = <span id="fValDisplay" class="param-value">10.0</span> cm</label>
+                    <input type="range" id="fSlider" min="5.0" max="25.0" step="0.5" value="10.0">
+                </div>
+                <div class="slider-group">
+                    <label>📌 物距 <em>u</em> = <span id="uValDisplay" class="param-value">20.0</span> cm</label>
+                    <input type="range" id="uSlider" min="3.0" max="50.0" step="0.5" value="20.0">
+                </div>
+                <div class="live-data">
+                    <span>🔍 像距 <strong id="vValue">--</strong> cm</span>
+                    <span>🔍 放大率 <strong id="magValue">--</strong></span>
+                </div>
+                <div id="imageNature" class="rule-text" style="text-align:center;background:#ffe6dc;">
+                     🧪 像的性质：等待实验...
+                </div>
+            </div>
+        </div>
+
+        <div class="exp-info">
+            <div class="section-title" style="border-left-color:#2c7aa0;">📖 实验讲解</div>
+            <p>✨ <strong>凸透镜成像规律</strong>：<br>
+            当物体位于凸透镜不同位置时，会形成不同特征像。<br>
+            ▪ <strong>u > 2f</strong>：倒立缩小实像 (f < v < 2f)<br>
+            ▪ <strong>u = 2f</strong>：倒立等大实像 (v = 2f)<br>
+            ▪ <strong>f < u < 2f</strong>：倒立放大实像 (v > 2f)<br>
+            ▪ <strong>u = f</strong>：不成像 (平行光)<br>
+            ▪ <strong>u < f</strong>：正立放大虚像 (与物体同侧)</p>
+            <div class="teacher-talk">
+                💡 <strong>物理老师指导：</strong> 调节焦距/物距滑块，右侧动画实时变化。实像用实线箭头，虚像用虚线且与物体同侧。平行光线与过光心光线会聚 -> 成像！
+            </div>
+            <div class="footnote">
+                ⚛️ 透镜位于中央竖线 | F及2F点已标注 | 实时光路演示 (实像时显示典型光线)
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧实验动态Canvas -->
+    <div class="experiment-area">
+        <canvas id="lensCanvas" width="900" height="480" style="width:900px;height:480px"></canvas>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- 物理参数 ----------
+        let f_cm = 10.0;      // 焦距 cm
+        let u_cm = 20.0;      // 物距 cm (实物位于透镜左侧)
+        
+        // 成像计算结果
+        let v_cm = 0;          // 像距 (正右侧实像, 负左侧虚像)
+        let magnification = 0; // 放大率 绝对值 |m|，正倒立另外判断
+        let imageType = "none"; // "real" 实像 , "virtual" 虚像 , "noImage" 不成像
+        let orientation = "inverted"; // "inverted"倒立, "erect"正立
+        let imageHeightRatio = 0;     // 像相对于物体高度比例（绝对值）
+        let showImage = false;
+        
+        // 固定比例尺: 1cm = 5像素 (确保画布内透镜居中且显示范围适中)
+        const CM_TO_PX = 5.0;
+        // 透镜中心坐标 (画布X: 460, Y: 240) 为了让右侧空间充足
+        const lensX = 460;
+        const lensY = 240;    // 主光轴高度
+        
+        // DOM 元素绑定
+        const fSlider = document.getElementById('fSlider');
+        const uSlider = document.getElementById('uSlider');
+        const fValDisplay = document.getElementById('fValDisplay');
+        const uValDisplay = document.getElementById('uValDisplay');
+        const vValueSpan = document.getElementById('vValue');
+        const magValueSpan = document.getElementById('magValue');
+        const imageNatureDiv = document.getElementById('imageNature');
+        
+        const canvas = document.getElementById('lensCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 辅助函数: 更新物理公式并计算
+        function computeImaging() {
+            if (f_cm <= 0) return;
+            // 避免物距为负, 已经限定滑块>0, 但补充处理 u=f 无像情形
+            if (Math.abs(u_cm - f_cm) < 0.01) {
+                // 不成像
+                showImage = false;
+                imageType = "noImage";
+                v_cm = Infinity;
+                magnification = 0;
+                vValueSpan.innerText = "不成像";
+                magValueSpan.innerText = "---";
+                imageNatureDiv.innerHTML = "⚠️ 物体恰在焦点(u = f)，不成像！";
+                return;
+            }
+            
+            // 透镜公式 1/f = 1/u + 1/v  => 1/v = 1/f - 1/u
+            const inv_v = (1/f_cm) - (1/u_cm);
+            v_cm = 1 / inv_v;
+            // 放大率绝对值 |v/u| , 符号: 负倒立, 正正立（针对实像v正且倒立用负号表示方向)
+            magnification = Math.abs(v_cm / u_cm);
+            // 判断实像虚像: v为正且有限值是实像(右侧); v为负是虚像(同侧)
+            let isVirtual = (v_cm < 0);
+            let isReal = (v_cm > 0);
+            
+            if (isReal) {
+                imageType = "real";
+                showImage = true;
+                // 实像总是倒立 (初中性质)
+                orientation = "inverted";
+                // 倒立即高度为负方向 (绘制时体现)
+            } else if (isVirtual) {
+                imageType = "virtual";
+                showImage = true;
+                // 虚像总是正立
+                orientation = "erect";
+            } else {
+                showImage = false;
+            }
+            
+            imageHeightRatio = magnification;
+            
+            // 更新右侧数据显示
+            if (imageType === "real") {
+                vValueSpan.innerText = v_cm.toFixed(1) + " (右侧)";
+                let magAbs = magnification.toFixed(2);
+                magValueSpan.innerText = magAbs + " 倍";
+                let natureText = "";
+                if (Math.abs(u_cm - 2*f_cm) < 0.2) natureText = "倒立等大实像";
+                else if (u_cm > 2*f_cm) natureText = "倒立缩小实像";
+                else if (u_cm > f_cm && u_cm < 2*f_cm) natureText = "倒立放大实像";
+                imageNatureDiv.innerHTML = `🔆 实像 | ${natureText}<br>📍 像距 = ${v_cm.toFixed(1)} cm  (透镜右侧)`;
+            } 
+            else if (imageType === "virtual") {
+                let virtualDist = Math.abs(v_cm);
+                vValueSpan.innerText = virtualDist.toFixed(1) + " (左侧虚像)";
+                magValueSpan.innerText = magnification.toFixed(2) + " 倍";
+                imageNatureDiv.innerHTML = `✨ 虚像 | 正立放大虚像<br>📍 像距透镜左侧 ${virtualDist.toFixed(1)} cm (与物体同侧)`;
+            }
+            else {
+                vValueSpan.innerText = "不成像";
+                magValueSpan.innerText = "---";
+                imageNatureDiv.innerHTML = "❌ 不成像 (u = f) ，无清晰像";
+            }
+        }
+        
+        // 像素坐标转换: 物体/像的 x 坐标 (透镜左侧为负方向/右侧为正方向)
+        // 物体位置: 透镜左侧距离为 u_cm => 物体X = lensX - u_cm * CM_TO_PX
+        // 实像位置: v_cm >0 -> lensX + v_cm * CM_TO_PX
+        // 虚像位置: v_cm <0 -> lensX - |v_cm| * CM_TO_PX (同左侧)
+        function getObjectX() { return lensX - u_cm * CM_TO_PX; }
+        function getImageX() {
+            if (!showImage) return lensX;
+            if (imageType === "real") return lensX + v_cm * CM_TO_PX;
+            else if (imageType === "virtual") return lensX - Math.abs(v_cm) * CM_TO_PX;
+            return lensX;
+        }
+        
+        // 绘制整个实验（包含光线，物体，透镜，刻度，像)
+        function drawExperiment() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 1. 绘制背景辅助网格 & 主光轴
+            ctx.save();
+            ctx.strokeStyle = "#bbd4f0";
+            ctx.lineWidth = 0.8;
+            for (let y = 60; y < canvas.height; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(20, y);
+                ctx.lineTo(canvas.width-20, y);
+                ctx.stroke();
+            }
+            for (let x = 60; x < canvas.width; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 20);
+                ctx.lineTo(x, canvas.height-20);
+                ctx.stroke();
+            }
+            // 主光轴 (粗线)
+            ctx.beginPath();
+            ctx.moveTo(20, lensY);
+            ctx.lineTo(canvas.width-20, lensY);
+            ctx.strokeStyle = "#4a6a85";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.lineWidth = 1;
+            
+            // 2. 绘制透镜 (双弧线凸透镜 + 竖直线)
+            ctx.beginPath();
+            // 左侧弧
+            ctx.ellipse(lensX-8, lensY, 28, 100, 0, -Math.PI/2.2, Math.PI/2.2, false);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(lensX+8, lensY, 28, 100, 0, Math.PI/2.2, -Math.PI/2.2, true);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(lensX, lensY-55);
+            ctx.lineTo(lensX, lensY+55);
+            ctx.strokeStyle = "#2c5a7a";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.fillStyle = "#cfe3fc88";
+            ctx.fillRect(lensX-5, lensY-52, 10, 104);
+            ctx.fillStyle = "#89c2e0";
+            ctx.font = "bold 16px 'Segoe UI'";
+            ctx.fillText("🔍", lensX-12, lensY-12);
+            ctx.fillStyle = "#1d4e6e";
+            ctx.font = "500 14px 'Segoe UI'";
+            ctx.fillText("凸透镜", lensX-18, lensY-38);
+            
+            // 3. 绘制焦点 F 及 2F点 (左右两侧)
+            const f_px = f_cm * CM_TO_PX;
+            const twoF_px = 2 * f_cm * CM_TO_PX;
+            // 左焦点
+            ctx.beginPath();
+            ctx.moveTo(lensX - f_px, lensY-8);
+            ctx.lineTo(lensX - f_px, lensY+8);
+            ctx.strokeStyle = "#e34d4c";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = "#c04432";
+            ctx.font = "bold 14px 'Segoe UI'";
+            ctx.fillText("F", lensX - f_px - 8, lensY-6);
+            // 右焦点
+            ctx.beginPath();
+            ctx.moveTo(lensX + f_px, lensY-8);
+            ctx.lineTo(lensX + f_px, lensY+8);
+            ctx.stroke();
+            ctx.fillText("F", lensX + f_px + 2, lensY-6);
+            // 左2F点
+            ctx.beginPath();
+            ctx.moveTo(lensX - twoF_px, lensY-5);
+            ctx.lineTo(lensX - twoF_px, lensY+5);
+            ctx.strokeStyle = "#3f7e9c";
+            ctx.stroke();
+            ctx.fillStyle = "#2f6690";
+            ctx.fillText("2F", lensX - twoF_px - 12, lensY-6);
+            // 右2F点
+            ctx.beginPath();
+            ctx.moveTo(lensX + twoF_px, lensY-5);
+            ctx.lineTo(lensX + twoF_px, lensY+5);
+            ctx.stroke();
+            ctx.fillText("2F", lensX + twoF_px + 4, lensY-6);
+            
+            // 4. 绘制物体 (红色箭头, 高度 42px)
+            const objX = getObjectX();
+            const objHeightPx = 48;   // 实物高度固定48px (便于观察)
+            const objTopY = lensY - objHeightPx;
+            // 物体底部在主光轴，向上绘制
+            ctx.beginPath();
+            ctx.moveTo(objX, lensY);
+            ctx.lineTo(objX, objTopY);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#d64045";
+            ctx.stroke();
+            // 箭头
+            ctx.beginPath();
+            ctx.moveTo(objX-5, objTopY+8);
+            ctx.lineTo(objX, objTopY);
+            ctx.lineTo(objX+5, objTopY+8);
+            ctx.fillStyle = "#d64045";
+            ctx.fill();
+            ctx.fillStyle = "#b33b30";
+            ctx.font = "bold 14px";
+            ctx.fillText("物体", objX-12, objTopY-5);
+            // 添加物距标注虚线
+            ctx.beginPath();
+            ctx.setLineDash([6, 8]);
+            ctx.moveTo(objX, lensY+12);
+            ctx.lineTo(lensX, lensY+12);
+            ctx.strokeStyle = "#6c8fae";
+            ctx.stroke();
+            ctx.fillStyle = "#2f5575";
+            ctx.font = "12px sans-serif";
+            ctx.fillText(`u = ${u_cm.toFixed(1)}cm`, (objX+lensX)/2-25, lensY+26);
+            
+            // 5. 绘制像 (根据实像虚像不同风格)
+            if (showImage && imageType !== "noImage") {
+                const imageX = getImageX();
+                // 像高 = 物体高度 * 放大率, 但限制最小2px, 最大120px
+                let imageHeight = objHeightPx * imageHeightRatio;
+                if (imageHeight > 130) imageHeight = 130;
+                if (imageHeight < 3 && imageHeight > 0) imageHeight = 3;
+                
+                if (imageType === "real") {
+                    // 实像: 倒立 (相对于主光轴向下绘制)
+                    const imageTopY = lensY + imageHeight;   // 倒立箭头底部在主光轴，向上是负方向？倒立表示箭头尖端向下
+                    // 更规范: 倒立即箭头从主光轴指向上方还是下方? 物体向上,实像应该倒立指向下方
+                    ctx.beginPath();
+                    ctx.moveTo(imageX, lensY);
+                    ctx.lineTo(imageX, lensY + imageHeight);
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = "#2c6e9e";
+                    ctx.stroke();
+                    // 绘制倒立箭头(尖端向下)
+                    ctx.beginPath();
+                    ctx.moveTo(imageX-5, lensY+imageHeight-8);
+                    ctx.lineTo(imageX, lensY+imageHeight);
+                    ctx.lineTo(imageX+5, lensY+imageHeight-8);
+                    ctx.fillStyle = "#2c6e9e";
+                    ctx.fill();
+                    ctx.fillStyle = "#1f6392";
+                    ctx.fillText("实像", imageX-12, lensY+imageHeight+6);
+                } 
+                else if (imageType === "virtual") {
+                    // 虚像: 正立, 用虚线绘制，与物体同侧，且正立向上绘制
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(imageX, lensY);
+                    ctx.lineTo(imageX, lensY - imageHeight);
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = "#47945c";
+                    ctx.stroke();
+                    // 正立箭头
+                    ctx.beginPath();
+                    ctx.moveTo(imageX-5, lensY-imageHeight+8);
+                    ctx.lineTo(imageX, lensY-imageHeight);
+                    ctx.lineTo(imageX+5, lensY-imageHeight+8);
+                    ctx.fillStyle = "#47945c";
+                    ctx.fill();
+                    ctx.fillStyle = "#2a7242";
+                    ctx.fillText("虚像(正立)", imageX-20, lensY-imageHeight-6);
+                    ctx.setLineDash([]);
+                }
+                // 像距标注虚线 (虚像虚拟距离)
+                ctx.setLineDash([5, 6]);
+                ctx.beginPath();
+                ctx.moveTo(imageX, lensY+18);
+                ctx.lineTo(lensX, lensY+18);
+                ctx.strokeStyle = "#819eaf";
+                ctx.stroke();
+                let v_abs = Math.abs(v_cm);
+                ctx.fillStyle = "#366277";
+                ctx.font = "11px sans-serif";
+                if(imageType === "real")
+                    ctx.fillText(`v = ${v_cm.toFixed(1)}cm`, (imageX+lensX)/2-20, lensY+38);
+                else
+                    ctx.fillText(`|v| = ${v_abs.toFixed(1)}cm (虚像距)`, (imageX+lensX)/2-35, lensY+38);
+                ctx.setLineDash([]);
+            } else if (imageType === "noImage") {
+                ctx.fillStyle = "#a05440";
+                ctx.font = "italic 16px 'Segoe UI'";
+                ctx.fillText("⚡ 不成像 (物体在焦点) ⚡", lensX-120, lensY-60);
+            }
+            
+            // 6. 绘制光线 (仅当实像且显示正常时绘制典型光线，增强教学)
+            if (showImage && imageType === "real" && isFinite(v_cm) && v_cm > 0 && Math.abs(u_cm-f_cm)>0.2) {
+                const objTipX = getObjectX();
+                const objTipY = lensY - objHeightPx;   // 物体尖端坐标
+                const imageTipX = getImageX();
+                const imageTipY = (orientation === "inverted") ? lensY + (objHeightPx * imageHeightRatio) : lensY - (objHeightPx * imageHeightRatio);
+                // 实际倒立实像尖端Y坐标： 主光轴 + 像高
+                const realImageTipY = lensY + (objHeightPx * imageHeightRatio);
+                
+                // 光线1: 平行于主光轴 -> 经过右侧焦点后再到像尖端
+                ctx.beginPath();
+                ctx.moveTo(objTipX, objTipY);
+                const intersectX = lensX;
+                ctx.lineTo(intersectX, objTipY);
+                ctx.strokeStyle = "#f4ac42";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                // 折射: 平行光线经过焦点（右焦点）
+                const rightFocusX = lensX + f_cm * CM_TO_PX;
+                ctx.beginPath();
+                ctx.moveTo(intersectX, objTipY);
+                ctx.lineTo(rightFocusX, objTipY);
+                ctx.stroke();
+                // 焦点再到像尖端
+                ctx.beginPath();
+                ctx.moveTo(rightFocusX, objTipY);
+                ctx.lineTo(imageTipX, realImageTipY);
+                ctx.stroke();
+                
+                // 光线2: 过光心光线 (直接连接物体尖端——光心——像尖端)
+                ctx.beginPath();
+                ctx.moveTo(objTipX, objTipY);
+                ctx.lineTo(lensX, lensY);
+                ctx.lineTo(imageTipX, realImageTipY);
+                ctx.strokeStyle = "#f4ac42";
+                ctx.stroke();
+                // 辅助标记
+                ctx.fillStyle = "#b4621a";
+                ctx.font = "10px monospace";
+                ctx.fillText("平行光线", lensX-60, objTipY-8);
+                ctx.fillText("过光心光线", lensX-40, lensY-12);
+            } else if (imageType === "virtual" && showImage) {
+                // 虚像简单绘制说明，不绘制实际光线避免误导，增加注释
+                ctx.setLineDash([3, 6]);
+                ctx.strokeStyle = "#bc9a6c";
+                ctx.beginPath();
+                ctx.moveTo(getObjectX(), lensY - objHeightPx);
+                ctx.lineTo(lensX, lensY);
+                ctx.stroke();
+                ctx.fillStyle = "#b0783a";
+                ctx.font = "italic 11px";
+                ctx.fillText("虚像光线反向延长线", lensX-80, lensY-18);
+                ctx.setLineDash([]);
+            }
+            
+            // 额外标注: 焦距数值显示在画布上边缘
+            ctx.font = "500 13px 'Segoe UI'";
+            ctx.fillStyle = "#3c6e8f";
+            ctx.fillText(`当前焦距 f = ${f_cm.toFixed(1)} cm`, lensX+30, 35);
+            ctx.fillStyle = "#507f9e";
+            ctx.fillText(`物距 u = ${u_cm.toFixed(1)} cm`, lensX-150, 35);
+            ctx.restore();
+            ctx.setLineDash([]);
+        }
+        
+        // 参数联动 & 刷新
+        function refreshFromSliders() {
+            f_cm = parseFloat(fSlider.value);
+            u_cm = parseFloat(uSlider.value);
+            fValDisplay.innerText = f_cm.toFixed(1);
+            uValDisplay.innerText = u_cm.toFixed(1);
+            
+            // 约束，防止物距为0或负
+            if (u_cm < 0.5) u_cm = 0.5;
+            computeImaging();
+            drawExperiment();
+        }
+        
+        // 滑块事件绑定
+        function bindEvents() {
+            fSlider.addEventListener('input', () => {
+                refreshFromSliders();
+            });
+            uSlider.addEventListener('input', () => {
+                refreshFromSliders();
+            });
+        }
+        
+        // 窗口自适应保持画布清晰 (不缩放语义)
+        function handleResize() {
+            // 由于固定canvas宽高900*480，无需额外操作，但确保父容器滚动
+            drawExperiment();
+        }
+        
+        // 初始化
+        function init() {
+            bindEvents();
+            refreshFromSliders();
+            window.addEventListener('resize', () => { drawExperiment(); });
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
